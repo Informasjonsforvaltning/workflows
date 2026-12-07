@@ -9,6 +9,11 @@ on:
       cluster:
         required: true
         type: string
+      workload_identity:
+        description: "Log in with Workload Identity instead of a key"
+        required: false
+        type: boolean
+        default: false
       environment:
         required: true
         type: string
@@ -33,7 +38,11 @@ on:
       GH_TOKEN:
         required: true
       DIGDIR_FDK_AUTODEPLOY:
-        required: true
+        required: false
+      WIF_PROVIDER:
+        required: false
+      DEPLOY_SA:
+        required: false
       SLACK_WEBHOOK_URL:
         required: true
       DEPENDABOT_SLACK_WEBHOOK_URL:
@@ -121,7 +130,26 @@ jobs:
         chmod o+w ./kubectlapply.yaml
         cat kubectlapply.yaml
 
-    - name: Auth gcloud CLI for deploy
+    - name: Check Workload Identity secrets
+      if: ${{ inputs.workload_identity }}
+      env:
+        WIF_PROVIDER: ${{ secrets.WIF_PROVIDER }}
+        DEPLOY_SA: ${{ secrets.DEPLOY_SA }}
+      run: |
+        if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+          echo "::error::workload_identity needs the WIF_PROVIDER and DEPLOY_SA secrets"
+          exit 1
+        fi
+
+    - name: Auth gcloud CLI for deploy (Workload Identity)
+      if: ${{ inputs.workload_identity }}
+      uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+      with:
+        workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+        service_account: ${{ secrets.DEPLOY_SA }}
+
+    - name: Auth gcloud CLI for deploy (key)
+      if: ${{ !inputs.workload_identity }}
       uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
       with:
         credentials_json: ${{ secrets.DIGDIR_FDK_AUTODEPLOY }}

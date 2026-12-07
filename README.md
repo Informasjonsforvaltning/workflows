@@ -75,3 +75,32 @@ jobs:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 ```
 
+### Deploy without a service account key
+The deploy workflows can log in to GCP through Workload Identity Federation
+instead of the `DIGDIR_FDK_AUTODEPLOY` key. The repository must be on the
+Workload Identity allow-list in fdk-infra, and the calling job must grant
+`id-token: write`. Setting `permissions` replaces the defaults, so list
+everything the job needs. Pass the Workload Identity provider and service
+account for the cluster from the organization secrets
+`DIGDIR_FDK_DEV_WIF_PROVIDER` and `DIGDIR_FDK_DEV_DEPLOY_SA`, or
+`DIGDIR_FDK_PROD_WIF_PROVIDER` and `DIGDIR_FDK_PROD_DEPLOY_SA`:
+```Code
+jobs:
+  build-and-deploy-staging:
+    uses: Informasjonsforvaltning/workflows/.github/workflows/build-deploy.yaml@main
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      app_name: example-app-name
+      environment: 'staging'
+      cluster: 'digdir-fdk-dev'
+      workload_identity: true
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      WIF_PROVIDER: ${{ secrets.DIGDIR_FDK_DEV_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ secrets.DIGDIR_FDK_DEV_DEPLOY_SA }}
+```
+

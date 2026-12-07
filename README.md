@@ -80,8 +80,9 @@ The deploy workflows can log in to GCP through Workload Identity Federation
 instead of the `DIGDIR_FDK_AUTODEPLOY` key. The repository must be on the
 Workload Identity allow-list in fdk-infra, and the calling job must grant
 `id-token: write`. Setting `permissions` replaces the defaults, so list
-everything the job needs. The provider and service account are read from the
-organization variables `DIGDIR_FDK_DEV_WIF_PROVIDER`, `DIGDIR_FDK_DEV_DEPLOY_SA`,
+everything the job needs. Pass the Workload Identity provider and service
+account for the cluster from the organization secrets
+`DIGDIR_FDK_DEV_WIF_PROVIDER` and `DIGDIR_FDK_DEV_DEPLOY_SA`, or
 `DIGDIR_FDK_PROD_WIF_PROVIDER` and `DIGDIR_FDK_PROD_DEPLOY_SA`:
 ```Code
 jobs:
@@ -99,5 +100,7 @@ jobs:
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      WIF_PROVIDER: ${{ secrets.DIGDIR_FDK_DEV_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ secrets.DIGDIR_FDK_DEV_DEPLOY_SA }}
 ```
 

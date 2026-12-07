@@ -9,6 +9,11 @@ on:
       cluster:
         required: true
         type: string
+      workload_identity:
+        description: "Log in to GCP with Workload Identity Federation instead of the DIGDIR_FDK_AUTODEPLOY key. The calling job needs `id-token: write`. Only for digdir-fdk-dev and digdir-fdk-prod."
+        required: false
+        type: boolean
+        default: false
       dockerfile:
         required: false
         type: string
@@ -83,7 +88,7 @@ on:
       GH_TOKEN:
         required: true
       DIGDIR_FDK_AUTODEPLOY:
-        required: true
+        required: false
       SLACK_WEBHOOK_URL:
         required: true
       DEPENDABOT_SLACK_WEBHOOK_URL:
@@ -326,7 +331,39 @@ jobs:
           chmod o+w ./kubectlapply.yaml
           cat kubectlapply.yaml
 
-      - name: Auth gcloud CLI for deploy
+      - name: Resolve Workload Identity
+        id: wif
+        if: ${{ inputs.workload_identity }}
+        env:
+          CLUSTER: ${{ inputs.cluster }}
+          DEV_PROVIDER: ${{ vars.DIGDIR_FDK_DEV_WIF_PROVIDER }}
+          DEV_SA: ${{ vars.DIGDIR_FDK_DEV_DEPLOY_SA }}
+          PROD_PROVIDER: ${{ vars.DIGDIR_FDK_PROD_WIF_PROVIDER }}
+          PROD_SA: ${{ vars.DIGDIR_FDK_PROD_DEPLOY_SA }}
+        run: |
+          case "$CLUSTER" in
+            digdir-fdk-dev)  provider="$DEV_PROVIDER";  sa="$DEV_SA";  prefix=DIGDIR_FDK_DEV ;;
+            digdir-fdk-prod) provider="$PROD_PROVIDER"; sa="$PROD_SA"; prefix=DIGDIR_FDK_PROD ;;
+            *)
+              echo "::error::workload_identity is only set up for digdir-fdk-dev and digdir-fdk-prod"
+              exit 1 ;;
+          esac
+          if [ -z "$provider" ] || [ -z "$sa" ]; then
+            echo "::error::Organization variables ${prefix}_WIF_PROVIDER and ${prefix}_DEPLOY_SA must be set"
+            exit 1
+          fi
+          echo "provider=$provider" >> "$GITHUB_OUTPUT"
+          echo "service_account=$sa" >> "$GITHUB_OUTPUT"
+
+      - name: Auth gcloud CLI for deploy (Workload Identity)
+        if: ${{ inputs.workload_identity }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ steps.wif.outputs.provider }}
+          service_account: ${{ steps.wif.outputs.service_account }}
+
+      - name: Auth gcloud CLI for deploy (key)
+        if: ${{ !inputs.workload_identity }}
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
           credentials_json: ${{ secrets.DIGDIR_FDK_AUTODEPLOY }}

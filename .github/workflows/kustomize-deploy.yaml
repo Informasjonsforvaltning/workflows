@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       workload_identity:
-        description: "Log in to GCP with Workload Identity Federation instead of the DIGDIR_FDK_AUTODEPLOY key. The calling job needs `id-token: write`. Only for digdir-fdk-dev and digdir-fdk-prod."
+        description: "Log in with Workload Identity instead of a key"
         required: false
         type: boolean
         default: false
@@ -43,10 +43,8 @@ on:
       DIGDIR_FDK_AUTODEPLOY:
         required: false
       WIF_PROVIDER:
-        description: 'Workload Identity provider, required when workload_identity is true'
         required: false
       DEPLOY_SA:
-        description: 'Service account to deploy as, required when workload_identity is true'
         required: false
       SLACK_WEBHOOK_URL:
         required: true

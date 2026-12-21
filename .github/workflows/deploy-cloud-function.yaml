@@ -36,7 +36,9 @@ on:
     secrets:
       GH_TOKEN:
         required: true
-      DIGDIR_CLOUD_FUNCTIONS_SA_KEY:
+      WIF_PROVIDER:
+        required: true
+      DEPLOY_SA:
         required: true
       SLACK_WEBHOOK_URL:
         required: true
@@ -118,7 +120,8 @@ jobs:
     - name: Auth gcloud CLI for deploy
       uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
       with:
-        credentials_json: ${{ secrets.DIGDIR_CLOUD_FUNCTIONS_SA_KEY }}
+        workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+        service_account: ${{ secrets.DEPLOY_SA }}
 
     - name: Set up Cloud SDK
       uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3

@@ -19,7 +19,7 @@ on:
         required: true
         type: string
       workload_identity:
-        description: "Ignored. Deploys always log in with Workload Identity"
+        description: "Deprecated, will be removed"
         required: false
         type: boolean
         default: true

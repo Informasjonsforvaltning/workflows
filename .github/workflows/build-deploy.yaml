@@ -18,11 +18,6 @@ on:
       cluster:
         required: true
         type: string
-      workload_identity:
-        description: "Deprecated, will be removed"
-        required: false
-        type: boolean
-        default: true
       dockerfile:
         required: false
         type: string
